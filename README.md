@@ -23,6 +23,8 @@ The plugin intercepts `llm/stream` once: a synthetic stream replaces the provide
 reply lands as an ordinary assistant message in the session. The arm is one-shot; background
 calls such as title generation are never intercepted.
 
+The mechanism follows the MIT-licensed DSH plugin [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice).
+
 ## Interface language
 
 All copy is bilingual and follows DSH's UI language: Chinese in Chinese, English otherwise.
