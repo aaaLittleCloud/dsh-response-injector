@@ -150,8 +150,11 @@ function describeError(result) {
 
 const BLOCK_LABELS_ZH = { think: '思考', code: '代码', file: '文件', skill: '技能', reply: '回复' };
 
+/** The clean slate free mode resets to: one empty reply block. */
+const DEFAULT_SEQUENCE = [{ type: 'reply', text: '', delayMs: 0 }];
+
 function loadConfig() {
-  const defaults = { mode: 'simple', sequence: [] };
+  const defaults = { mode: 'simple', sequence: [], autoReset: true };
   try {
     const raw = JSON.parse(readFileSync(configFile(), 'utf8'));
     // Legacy files wrote `enabled` before modes existed.
@@ -162,6 +165,7 @@ function loadConfig() {
     return {
       mode,
       sequence: sanitizeSequence(raw.sequence),
+      autoReset: typeof raw.autoReset === 'boolean' ? raw.autoReset : defaults.autoReset,
     };
   } catch {
     return defaults;
@@ -241,6 +245,7 @@ export function apply(ctx) {
       config: {
         mode: config.mode,
         sequence: config.sequence,
+        autoReset: config.autoReset,
       },
       armed: armed === null
         ? null
@@ -300,7 +305,7 @@ export function apply(ctx) {
   async function handleConfig(request) {
     if (request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const next = { mode: config.mode, sequence: config.sequence };
+      const next = { mode: config.mode, sequence: config.sequence, autoReset: config.autoReset };
       let changed = false;
 
       if (typeof body?.mode === 'string') {
@@ -320,7 +325,11 @@ export function apply(ctx) {
         next.sequence = sanitizeSequence(body.sequence);
         changed = true;
       }
-      if (!changed) return json({ ok: false, error: 'pass mode, enabled and/or sequence' }, 400);
+      if (typeof body?.autoReset === 'boolean') {
+        next.autoReset = body.autoReset;
+        changed = true;
+      }
+      if (!changed) return json({ ok: false, error: 'pass mode, enabled, sequence and/or autoReset' }, 400);
 
       Object.assign(config, next);
       saveConfig(config);
@@ -380,6 +389,12 @@ export function apply(ctx) {
         const snapshot = armed;
         armed = null; // one shot — consume before anything can re-enter
         diagnostics.interceptions += 1;
+        // Auto-reset: after a free-mode sequence plays, the editor returns to
+        // the default single reply block (unless the user turned it off).
+        if (kind === 'free' && config.autoReset) {
+          config.sequence = DEFAULT_SEQUENCE.map((block) => ({ ...block }));
+          saveConfig(config);
+        }
         log(`intercepted ${sessionId}: kind=${kind}, model not called`);
         return kind === 'free'
           ? sequenceStream(snapshot.sequence)

@@ -113,6 +113,7 @@ test('defaults to simple mode', async () => {
   const state = await call(ctx, '/state', 'GET');
   assert.equal(state.config.mode, 'simple');
   assert.deepEqual(state.config.sequence, []);
+  assert.equal(state.config.autoReset, true, 'auto-reset defaults on');
   ctx.cleanup();
 });
 
@@ -398,6 +399,58 @@ test('free mode interleaves several replies with steps, in order', async () => {
     { type: 'block-end', index: 3, block: { type: 'text', text: '补充后的答案' } },
     { type: 'finish', reason: { kind: 'stop' } },
   ]);
+  ctx.cleanup();
+});
+
+test('simple mode emits one plain text block and nothing else', async () => {
+  const ctx = setup();
+  await call(ctx, '/state', 'POST', { sessionId: 's1', reply: '朴素回复' });
+
+  const { result, nextCalls } = triggerStream(ctx, { sessionId: 's1', messages: [userMessage] });
+  assert.equal(nextCalls, 0);
+  const events = await collect(result);
+  assert.equal(events.some((event) => event.blockType === 'reasoning'), false, 'simple mode has no thinking content');
+  assert.deepEqual(events, [
+    { type: 'block-start', index: 0, blockType: 'text' },
+    { type: 'text-delta', index: 0, text: '朴素回复' },
+    { type: 'block-end', index: 0, block: { type: 'text', text: '朴素回复' } },
+    { type: 'finish', reason: { kind: 'stop' } },
+  ]);
+  ctx.cleanup();
+});
+
+test('free mode resets to one reply block after playing when auto-reset is on', async () => {
+  const ctx = setup();
+  await call(ctx, '/config', 'POST', {
+    mode: 'free',
+    autoReset: true,
+    sequence: [
+      { type: 'think', text: '先想一下' },
+      { type: 'reply', text: '答案' },
+    ],
+  });
+  await call(ctx, '/state', 'POST', { useSequence: true });
+  const { result } = triggerStream(ctx, { sessionId: 's1', messages: [userMessage] });
+  await collect(result);
+
+  const state = await call(ctx, '/state', 'GET');
+  assert.deepEqual(state.config.sequence, [{ type: 'reply', text: '', delayMs: 0 }], 'the editor is back to the default single reply block');
+  ctx.cleanup();
+});
+
+test('free mode keeps the draft after playing when auto-reset is off', async () => {
+  const ctx = setup();
+  const draft = [
+    { type: 'think', text: '先想一下' },
+    { type: 'reply', text: '答案' },
+  ];
+  await call(ctx, '/config', 'POST', { mode: 'free', autoReset: false, sequence: draft });
+  await call(ctx, '/state', 'POST', { useSequence: true });
+  const { result } = triggerStream(ctx, { sessionId: 's1', messages: [userMessage] });
+  await collect(result);
+
+  const state = await call(ctx, '/state', 'GET');
+  assert.deepEqual(state.config.sequence, draft.map((block) => ({ ...block, delayMs: 0 })), 'the draft survives');
   ctx.cleanup();
 });
 

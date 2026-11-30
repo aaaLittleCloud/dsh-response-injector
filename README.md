@@ -10,12 +10,13 @@ Without an arm, everything runs as usual.
 | Mode | Behavior |
 |---|---|
 | Disabled | No interception; nothing is shown in the UI |
-| Simple | One bar under the composer: arm a plain reply, output instantly |
+| Simple | One bar under the composer: arm a plain reply, output instantly, **no thinking content** |
 | Free | Composer bar hidden; in Settings, arrange blocks — think / code / file / skill (display only, never executed) plus at least one Reply block |
 
 Free-mode rules: blocks play in order; several Reply blocks may interleave; the last step must be a
 Reply; two Replies may not be adjacent. Per-block delay 0–60 s; the total duration is the sum.
-Limits: 20 blocks, 2000 chars each, 8000 in total.
+Limits: 20 blocks, 2000 chars each, 8000 in total. "Auto-reset" is on by default: after it plays,
+the blocks return to a single Reply block.
 
 ## How it works
 

@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useState } = React
+    const { useEffect, useRef, useState } = React
 
     const BASE = '/api/local/dsh-response-injector'
 
@@ -40,29 +40,30 @@ window.__ModuleLoader__.load({
         counter: (n, chars) => `回复块 ${n} 个 · 共 ${chars} 字`,
         badgeAnswer: '答案',
         badgeReply: '回复',
-        emptySteps: '还没有步骤。点「＋ 添加步骤」开始搭，最后加一个「回复」块作为答案。',
+        emptySteps: '还没有步骤，点「＋ 添加步骤」开始。',
         addStep: '＋ 添加步骤',
-        playHint: '按顺序播放：非回复块进入折叠的思考过程，回复块输出正文。代码/文件/技能仅作展示，不会真正执行，内容可模拟任意插件或命令。每块延时 0–60 秒，总用时为各块之和。上限：20 块、每块 2000 字、总共 8000 字。',
+        playHint: '按顺序播放；代码/文件/技能仅作展示，不会真正执行。每块延时 ≤60s，总用时为各块之和。上限：20 块、每块 2000 字、共 8000 字。',
         guide: {
-          noReply: '还差一个「回复」块：至少一个，且最后一步必须是「回复」。',
-          lastNotReply: '最后一个步骤必须是「回复」块。',
-          consecutive: (a, b) => `第 ${a}、${b} 步是连续的两个「回复」，中间插入一步其他类型。`,
+          noReply: '缺少「回复」块：至少一个，且最后一步是「回复」。',
+          lastNotReply: '最后一步必须是「回复」。',
+          consecutive: (a, b) => `第 ${a}、${b} 步连续两个「回复」，中间插一步。`,
         },
         presetNext: '预设下一次',
         busy: '设置中…',
         cancelPreset: '取消预设',
-        armedMsg: '已预设，下一次发送即播放。',
+        armedMsg: '已预设。',
+        autoReset: '自动重置',
         moveUp: '上移',
         moveDown: '下移',
         remove: '删除',
         delay: '延时（≤60s）',
         blockPlaceholder: {
           reply: '最终回复的内容',
-          other: '自行填写这一步要展示的内容，可模拟任意插件/命令/文件（仅展示，不会真正执行）',
+          other: '这一步展示的内容（仅展示，不会执行）',
         },
         barPlaceholder: '预设回复',
-        barPlaceholderArmed: (n) => `已预设 ${n} 字，下次发送即输出`,
-        barTitle: '下一次发送时直接输出这里预设的回复，不调用大模型。',
+        barPlaceholderArmed: (n) => `已预设 ${n} 字`,
+        barTitle: '下一次发送直接输出预设回复，不调用大模型。',
         arm: '设置',
         cancel: '取消',
         errors: {
@@ -95,29 +96,30 @@ window.__ModuleLoader__.load({
         counter: (n, chars) => `Reply × ${n} · ${chars} chars`,
         badgeAnswer: 'Answer',
         badgeReply: 'Reply',
-        emptySteps: 'No steps yet. Add one to start; finish with a Reply block as the answer.',
+        emptySteps: 'No steps yet — click “＋ Add step” to start.',
         addStep: '＋ Add step',
-        playHint: 'Plays in order: non-reply blocks go into the collapsed thinking section; reply blocks are the answer. Code/file/skill blocks are display only — nothing executes; content may simulate any plugin or command. Per-block delay 0–60 s; the total duration is the sum. Limits: 20 blocks, 2000 chars each, 8000 in total.',
+        playHint: 'Plays in order; code/file/skill blocks are display only, never executed. Per-block delay ≤60 s; the total is the sum. Limits: 20 blocks, 2000 chars each, 8000 in total.',
         guide: {
-          noReply: 'Missing a Reply block: at least one is required, and the last step must be a Reply.',
-          lastNotReply: 'The last step must be a Reply block.',
-          consecutive: (a, b) => `Steps ${a} and ${b} are consecutive Replies; insert another step between them.`,
+          noReply: 'Missing a Reply block: at least one, and the last step must be one.',
+          lastNotReply: 'The last step must be a Reply.',
+          consecutive: (a, b) => `Steps ${a} and ${b} are consecutive Replies — insert a step between them.`,
         },
         presetNext: 'Preset next',
         busy: 'Setting…',
         cancelPreset: 'Clear preset',
-        armedMsg: 'Armed; the next send plays it.',
+        armedMsg: 'Armed.',
+        autoReset: 'Auto-reset',
         moveUp: 'Move up',
         moveDown: 'Move down',
         remove: 'Remove',
         delay: 'Delay (≤60s)',
         blockPlaceholder: {
           reply: 'The final answer text',
-          other: 'Write what this step shows; you may simulate any plugin, command or file (display only — never actually executed)',
+          other: 'What this step shows (display only, never executed)',
         },
         barPlaceholder: 'Preset reply',
-        barPlaceholderArmed: (n) => `Armed (${n} chars) — next send returns it`,
-        barTitle: 'The next send returns this preset reply verbatim; the model is not called.',
+        barPlaceholderArmed: (n) => `Armed (${n} chars)`,
+        barTitle: 'The next send returns this preset reply; the model is not called.',
         arm: 'Set',
         cancel: 'Cancel',
         errors: {
@@ -177,7 +179,7 @@ window.__ModuleLoader__.load({
       '.ri-cfg__inp:focus{border-color:var(--dsw-alias-state-business-primary)}',
       '.ri-cfg__blocks{display:flex;flex-direction:column;gap:8px}',
       '.ri-cfg__block{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px}',
-      '.ri-cfg__block.is-reply{border-color:var(--dsw-alias-state-business-primary)}',
+      '.ri-cfg__block.is-reply{border-left:3px solid var(--dsw-alias-state-business-primary)}',
       '.ri-cfg__blockHead{display:flex;align-items:center;gap:6px}',
       '.ri-cfg__blockNo{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);min-width:18px}',
       '.ri-cfg__blockSel{box-sizing:border-box;min-height:28px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none}',
@@ -199,6 +201,8 @@ window.__ModuleLoader__.load({
       '.ri-cfg__btn.is-ghost{border-style:dashed;color:var(--dsw-alias-label-secondary)}',
       '.ri-cfg__btn.is-sm{padding:2px 10px}',
       '.ri-cfg__actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.ri-cfg__toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer}',
+      '.ri-cfg__toggle input[type=checkbox]{width:14px;height:14px;margin:0;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}',
       '.ri-cfg__msg{font-size:12px;color:var(--dsw-alias-state-success-primary)}',
       '.ri-cfg__msg.is-err{color:var(--dsw-alias-state-error-primary)}',
       '.ri-cfg__hint{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}',
@@ -258,6 +262,20 @@ window.__ModuleLoader__.load({
         const timer = setInterval(refresh, 1500)
         return () => clearInterval(timer)
       }, [])
+
+      // Simple mode auto-reset: once the armed reply has been consumed (not
+      // manually cancelled), the input clears itself.
+      const turnRef = useRef(null)
+      useEffect(() => {
+        const current = state === null
+          ? null
+          : { armed: state.armed, interceptions: state.diagnostics?.interceptions ?? 0 }
+        const previous = turnRef.current
+        if (previous !== null && previous.armed !== null && current !== null && current.armed === null) {
+          if (current.interceptions > previous.interceptions) setReply('')
+        }
+        turnRef.current = current
+      }, [state])
 
       const mode = state?.config?.mode ?? 'disabled'
       const armed = state?.armed ?? null
@@ -532,6 +550,17 @@ window.__ModuleLoader__.load({
                 }, busy ? copy.busy : copy.presetNext),
                 armed !== null ? h('button', { type: 'button', className: 'ri-cfg__btn', onClick: clearArm }, copy.cancelPreset) : null,
                 armed !== null ? h('span', { className: 'ri-cfg__msg' }, copy.armedMsg) : null,
+              ),
+              h('div', { className: 'ri-cfg__actions' },
+                h('label', { className: 'ri-cfg__toggle' },
+                  h('input', {
+                    name: 'injector-autoreset',
+                    type: 'checkbox',
+                    checked: config.autoReset !== false,
+                    onChange: (event) => saveConfig({ autoReset: event.target.checked }),
+                  }),
+                  copy.autoReset,
+                ),
               ),
             )
           : null,
