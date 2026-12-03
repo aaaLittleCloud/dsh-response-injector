@@ -1,6 +1,6 @@
 # dsh-response-injector
 
-**English** | [中文](README-zh.md)
+**English** | [中文](README.zh-CN.md)
 
 Arm a canned reply; the next user turn returns it verbatim — **the model is never called**.
 Without an arm, everything runs as usual.
