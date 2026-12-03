@@ -40,18 +40,64 @@ window.__ModuleLoader__.load({
         counter: (n, chars) => `回复块 ${n} 个 · 共 ${chars} 字`,
         badgeAnswer: '答案',
         badgeReply: '回复',
-        emptySteps: '还没有步骤，点「＋ 添加步骤」开始。',
+        emptySteps: '还没有步骤。',
         addStep: '＋ 添加步骤',
-        playHint: '按顺序播放；代码/文件/技能仅作展示，不会真正执行。每块延时 ≤60s，总用时为各块之和。上限：20 块、每块 2000 字、共 8000 字。',
-        guide: {
-          noReply: '缺少「回复」块：至少一个，且最后一步是「回复」。',
-          lastNotReply: '最后一步必须是「回复」。',
-          consecutive: (a, b) => `第 ${a}、${b} 步连续两个「回复」，中间插一步。`,
-        },
+        manualTitle: '说明书',
+        manual: [
+          {
+            title: '一、概述',
+            lines: [
+              '本插件提供三种运行模式。禁用模式不进行任何拦截；简洁模式在输入框下方提供单行输入，预设的回复在下一次发送时直接输出；自由模式以步骤积木编排一次完整的回复过程。',
+            ],
+          },
+          {
+            title: '二、播放顺序',
+            lines: [
+              '自由模式的步骤按从上到下的顺序依次播放：非回复块显示于折叠的思考过程，回复块输出回答正文。多个回复块可穿插于步骤之间，以模拟「边说边想」的过程。',
+            ],
+          },
+          {
+            title: '三、编排规则',
+            lines: [
+              '① 至少包含一个「回复」块；② 最后一步必须为「回复」块；③ 两个「回复」块不得相邻。不符合上述规则时，「预设下一次」按钮不可用，宿主端亦会拒绝预设。',
+            ],
+          },
+          {
+            title: '四、延时',
+            lines: [
+              '每个块可在其出现前等待 0–60 秒，总用时为各块延时之和。首块延时为 0 时，内容即时出现。',
+            ],
+          },
+          {
+            title: '五、展示性质',
+            lines: [
+              '代码、文件与技能块仅作展示，不执行、不读取、不调用任何实际功能；其内容可自由编写，用于模拟任意插件、命令或文件。',
+            ],
+          },
+          {
+            title: '六、自动重置',
+            lines: [
+              '默认开启：播放完成后，步骤自动恢复为一个空白「回复」块。关闭后，原有编排予以保留。',
+            ],
+          },
+          {
+            title: '七、上限',
+            lines: [
+              '块数不超过 20；每块不超过 2000 字；全文不超过 8000 字；每块延时不超过 60 秒。',
+            ],
+          },
+          {
+            title: '八、数据与安全',
+            lines: [
+              '预设仅保存在本机配置文件，不调用大模型，不进行网络传输。拦截仅作用于下一条用户消息，一次性生效；标题生成等后台请求不受影响。',
+            ],
+          },
+        ],
         presetNext: '预设下一次',
         busy: '设置中…',
         cancelPreset: '取消预设',
         armedMsg: '已预设。',
+        reset: '重置',
         autoReset: '自动重置',
         moveUp: '上移',
         moveDown: '下移',
@@ -59,7 +105,7 @@ window.__ModuleLoader__.load({
         delay: '延时（≤60s）',
         blockPlaceholder: {
           reply: '最终回复的内容',
-          other: '这一步展示的内容（仅展示，不会执行）',
+          other: '内容',
         },
         barPlaceholder: '预设回复',
         barPlaceholderArmed: (n) => `已预设 ${n} 字`,
@@ -67,19 +113,19 @@ window.__ModuleLoader__.load({
         arm: '设置',
         cancel: '取消',
         errors: {
-          disabled: '响应注入未启用，请先在设置中打开。',
-          'reply-empty': '回复内容不能为空。',
-          'reply-too-long': '回复超过 20000 字上限。',
-          'use-sequence': '自由模式请使用设置面板里的「预设下一次」。',
-          'empty-sequence': '还没有添加任何步骤。',
-          'too-many-blocks': (p) => `最多 20 块，现在是 ${p.count} 块。`,
-          'invalid-type': (p) => `第 ${p.index} 块的类型无效。`,
-          'block-empty': (p) => `第 ${p.index} 块（${BLOCK_LABELS.zh[p.type] ?? p.type}）还没有内容。`,
-          'block-too-long': (p) => `第 ${p.index} 块超过 2000 字。`,
-          'no-reply': '至少需要一个「回复」块。',
-          'last-not-reply': '最后一个步骤必须是「回复」块。',
-          'consecutive-replies': (p) => `第 ${p.a}、${p.b} 步是连续的两个「回复」，中间插入一步其他类型。`,
-          'too-many-chars': '总字数超过 8000。',
+          disabled: '插件未启用。',
+          'reply-empty': '回复不能为空。',
+          'reply-too-long': '回复超 20000 字。',
+          'use-sequence': '请在设置面板预设。',
+          'empty-sequence': '还没有步骤。',
+          'too-many-blocks': (p) => `超过 20 块（现 ${p.count}）。`,
+          'invalid-type': (p) => `第 ${p.index} 块类型无效。`,
+          'block-empty': (p) => `第 ${p.index} 块为空。`,
+          'block-too-long': (p) => `第 ${p.index} 块超 2000 字。`,
+          'no-reply': '缺少「回复」块。',
+          'last-not-reply': '最后一步须为「回复」。',
+          'consecutive-replies': (p) => `第 ${p.a}、${p.b} 步连续「回复」。`,
+          'too-many-chars': '总字数超 8000。',
         },
       },
       en: {
@@ -96,18 +142,64 @@ window.__ModuleLoader__.load({
         counter: (n, chars) => `Reply × ${n} · ${chars} chars`,
         badgeAnswer: 'Answer',
         badgeReply: 'Reply',
-        emptySteps: 'No steps yet — click “＋ Add step” to start.',
+        emptySteps: 'No steps yet.',
         addStep: '＋ Add step',
-        playHint: 'Plays in order; code/file/skill blocks are display only, never executed. Per-block delay ≤60 s; the total is the sum. Limits: 20 blocks, 2000 chars each, 8000 in total.',
-        guide: {
-          noReply: 'Missing a Reply block: at least one, and the last step must be one.',
-          lastNotReply: 'The last step must be a Reply.',
-          consecutive: (a, b) => `Steps ${a} and ${b} are consecutive Replies — insert a step between them.`,
-        },
+        manualTitle: 'Manual',
+        manual: [
+          {
+            title: '1. Overview',
+            lines: [
+              'This plugin offers three modes. Disabled performs no interception. Simple shows one bar under the composer; the preset reply is returned verbatim on the next send. Free composes a full staged reply from step blocks.',
+            ],
+          },
+          {
+            title: '2. Playback order',
+            lines: [
+              'Free-mode steps play top to bottom: non-reply blocks appear in the collapsed thinking section; reply blocks produce the answer text. Several reply blocks may interleave with steps, simulating an answer that continues while "thinking".',
+            ],
+          },
+          {
+            title: '3. Arrangement rules',
+            lines: [
+              '① At least one Reply block. ② The final step must be a Reply block. ③ Two Reply blocks may not be adjacent. While any rule is violated, "Preset next" is disabled and the host rejects the preset.',
+            ],
+          },
+          {
+            title: '4. Delay',
+            lines: [
+              'Each block may wait 0–60 s before it appears; the total duration is the sum of block delays. A zero-delay first block appears immediately.',
+            ],
+          },
+          {
+            title: '5. Display-only nature',
+            lines: [
+              'Code, file, and skill blocks are display-only: nothing is executed, read, or invoked. Their content is free-form and may simulate any plugin, command, or file.',
+            ],
+          },
+          {
+            title: '6. Auto-reset',
+            lines: [
+              'On by default: after playback, the steps are restored to a single empty Reply block. When off, the arrangement is kept.',
+            ],
+          },
+          {
+            title: '7. Limits',
+            lines: [
+              'At most 20 blocks; 2000 characters per block; 8000 characters in total; at most 60 s of delay per block.',
+            ],
+          },
+          {
+            title: '8. Data and safety',
+            lines: [
+              'Presets are stored only in the local configuration file; no model is called and nothing is sent over the network. The interception applies once, to the very next user message; background calls such as title generation are unaffected.',
+            ],
+          },
+        ],
         presetNext: 'Preset next',
         busy: 'Setting…',
         cancelPreset: 'Clear preset',
         armedMsg: 'Armed.',
+        reset: 'Reset',
         autoReset: 'Auto-reset',
         moveUp: 'Move up',
         moveDown: 'Move down',
@@ -115,7 +207,7 @@ window.__ModuleLoader__.load({
         delay: 'Delay (≤60s)',
         blockPlaceholder: {
           reply: 'The final answer text',
-          other: 'What this step shows (display only, never executed)',
+          other: 'Content',
         },
         barPlaceholder: 'Preset reply',
         barPlaceholderArmed: (n) => `Armed (${n} chars)`,
@@ -123,19 +215,19 @@ window.__ModuleLoader__.load({
         arm: 'Set',
         cancel: 'Cancel',
         errors: {
-          disabled: 'Response injection is disabled; enable it in Settings first.',
-          'reply-empty': 'Reply text must not be empty.',
-          'reply-too-long': 'Reply exceeds the 20,000-character limit.',
-          'use-sequence': 'In free mode, arm from Settings with “Preset next”.',
-          'empty-sequence': 'No steps have been added yet.',
-          'too-many-blocks': (p) => `At most 20 blocks; currently ${p.count}.`,
+          disabled: 'Plugin disabled.',
+          'reply-empty': 'Reply is empty.',
+          'reply-too-long': 'Reply exceeds 20000 chars.',
+          'use-sequence': 'Arm from Settings.',
+          'empty-sequence': 'No steps yet.',
+          'too-many-blocks': (p) => `More than 20 blocks (now ${p.count}).`,
           'invalid-type': (p) => `Block ${p.index} has an invalid type.`,
-          'block-empty': (p) => `Block ${p.index} (${BLOCK_LABELS.en[p.type] ?? p.type}) is empty.`,
-          'block-too-long': (p) => `Block ${p.index} exceeds 2000 characters.`,
-          'no-reply': 'At least one Reply block is required.',
-          'last-not-reply': 'The last step must be a Reply block.',
-          'consecutive-replies': (p) => `Steps ${p.a} and ${p.b} are consecutive Replies; insert another step between them.`,
-          'too-many-chars': 'Total text exceeds 8000 characters.',
+          'block-empty': (p) => `Block ${p.index} is empty.`,
+          'block-too-long': (p) => `Block ${p.index} exceeds 2000 chars.`,
+          'no-reply': 'Missing a Reply block.',
+          'last-not-reply': 'Last step must be a Reply.',
+          'consecutive-replies': (p) => `Steps ${p.a}, ${p.b} are consecutive replies.`,
+          'too-many-chars': 'Total exceeds 8000 chars.',
         },
       },
     }
@@ -162,7 +254,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------- theme + css */
 
     const CSS = [
-      '.ri-cfg{display:flex;flex-direction:column;gap:12px;max-width:640px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px}',
+      '.ri-cfg{display:flex;flex-direction:column;gap:12px;max-width:640px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px;user-select:none}',
       '.ri-cfg__card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px}',
       '.ri-cfg__cardHead{display:flex;align-items:center;gap:6px;min-height:20px}',
       '.ri-cfg__cardTitle{font-size:13px;font-weight:500;color:var(--dsw-alias-label-primary)}',
@@ -172,21 +264,17 @@ window.__ModuleLoader__.load({
       '.ri-cfg__modeBtn.is-active{border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-interactive-bg-active)}',
       '.ri-cfg__modeName{font-size:13px;font-weight:500}',
       '.ri-cfg__modeDesc{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
-      '.ri-cfg__field{display:flex;flex-direction:column;gap:4px;min-width:0}',
-      '.ri-cfg__flabel{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--dsw-alias-label-secondary)}',
-      '.ri-cfg__row{display:flex;gap:8px;align-items:center}',
-      '.ri-cfg__inp{box-sizing:border-box;width:100%;min-height:28px;padding:4px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none}',
+      '.ri-cfg__inp{box-sizing:border-box;width:100%;min-height:28px;padding:4px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none;user-select:text}',
       '.ri-cfg__inp:focus{border-color:var(--dsw-alias-state-business-primary)}',
       '.ri-cfg__blocks{display:flex;flex-direction:column;gap:8px}',
       '.ri-cfg__block{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px}',
-      '.ri-cfg__block.is-reply{border-left:3px solid var(--dsw-alias-state-business-primary)}',
       '.ri-cfg__blockHead{display:flex;align-items:center;gap:6px}',
       '.ri-cfg__blockNo{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);min-width:18px}',
-      '.ri-cfg__blockSel{box-sizing:border-box;min-height:28px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none}',
+      '.ri-cfg__blockSel{box-sizing:border-box;min-height:28px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none;cursor:pointer;user-select:none}',
       '.ri-cfg__blockSel:focus{border-color:var(--dsw-alias-state-business-primary)}',
-      '.ri-cfg__blockSel option{background:var(--dsw-alias-bg-module-platform,#fff);color:var(--dsw-alias-label-primary,#1f2328)}',
+      '.ri-cfg__blockSel option{background:var(--dsw-alias-bg-module-platform,#fff);color:var(--dsw-alias-label-primary,#1f2328);cursor:pointer}',
       '.ri-cfg__badge{flex:none;margin-left:auto;padding:0 6px;border-radius:6px;background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-state-business-primary);font-size:11px;line-height:18px}',
-      '.ri-cfg__area{box-sizing:border-box;width:100%;min-height:56px;padding:5px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;resize:vertical;outline:none}',
+      '.ri-cfg__area{box-sizing:border-box;width:100%;min-height:56px;padding:5px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;resize:vertical;outline:none;user-select:text}',
       '.ri-cfg__area:focus{border-color:var(--dsw-alias-state-business-primary)}',
       '.ri-cfg__blockFoot{display:flex;align-items:center;justify-content:space-between;gap:8px}',
       '.ri-cfg__delay{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
@@ -197,18 +285,26 @@ window.__ModuleLoader__.load({
       '.ri-cfg__btn:disabled{opacity:.5;cursor:default}',
       '.ri-cfg__btn.is-primary{border-color:var(--dsw-alias-button-info-fill);background:var(--dsw-alias-button-info-fill);color:#fff}',
       '.ri-cfg__btn.is-primary:hover:not(:disabled){border-color:var(--dsw-alias-button-info-hover);background:var(--dsw-alias-button-info-hover)}',
-      '.ri-cfg__btn.is-danger{border-color:var(--dsw-alias-state-error-secondary);color:var(--dsw-alias-state-error-primary)}',
+      '.ri-cfg__btn.is-danger{color:var(--dsw-alias-label-tertiary)}',
+      '.ri-cfg__btn.is-danger:hover:not(:disabled){background:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);color:#fff}',
+      '.ri-cfg__btn.is-reset:hover:not(:disabled){background:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);color:#fff}',
       '.ri-cfg__btn.is-ghost{border-style:dashed;color:var(--dsw-alias-label-secondary)}',
       '.ri-cfg__btn.is-sm{padding:2px 10px}',
       '.ri-cfg__actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
       '.ri-cfg__toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer}',
       '.ri-cfg__toggle input[type=checkbox]{width:14px;height:14px;margin:0;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}',
+      '.ri-cfg__manual{font-size:12px;color:var(--dsw-alias-label-tertiary);padding:0 2px;user-select:text}',
+      '.ri-cfg__manual summary{cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary);user-select:none}',
+      '.ri-cfg__manualBody{margin-top:8px;display:flex;flex-direction:column;gap:10px}',
+      '.ri-cfg__manualHead{font-weight:500;color:var(--dsw-alias-label-secondary);margin-bottom:2px}',
+      '.ri-cfg__manualP{margin:0;line-height:18px}',
       '.ri-cfg__msg{font-size:12px;color:var(--dsw-alias-state-success-primary)}',
       '.ri-cfg__msg.is-err{color:var(--dsw-alias-state-error-primary)}',
+      '.ri-cfg__err-inline{font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary);max-width:280px;white-space:normal;overflow-wrap:anywhere}',
       '.ri-cfg__hint{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}',
       '.ri-cfg__hint.is-warn{color:var(--dsw-alias-state-warning-primary,#b8860b)}',
-      '.ri-bar{display:flex;align-items:center;gap:6px;padding:2px 0}',
-      '.ri-bar__inp{box-sizing:border-box;flex:1;min-width:0;min-height:26px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12px;outline:none}',
+      '.ri-bar{display:flex;align-items:center;gap:6px;padding:2px 0;user-select:none}',
+      '.ri-bar__inp{box-sizing:border-box;flex:1;min-width:0;min-height:26px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12px;outline:none;user-select:text}',
       '.ri-bar__inp:focus{border-color:var(--dsw-alias-state-business-primary)}',
       '.ri-bar__err{font-size:11px;color:var(--dsw-alias-state-error-primary);white-space:nowrap}',
     ].join('\n')
@@ -263,8 +359,9 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer)
       }, [])
 
-      // Simple mode auto-reset: once the armed reply has been consumed (not
-      // manually cancelled), the input clears itself.
+      // Simple mode auto-reset: only when the preset is actually consumed by
+      // the next send (the interception counter advances) does the input
+      // clear; a manual cancel keeps the typed text.
       const turnRef = useRef(null)
       useEffect(() => {
         const current = state === null
@@ -333,7 +430,7 @@ window.__ModuleLoader__.load({
       const copy = t()
       const labels = BLOCK_LABELS[copy === STRINGS.zh ? 'zh' : 'en']
       const length = [...block.text].length
-      return h('div', { className: 'ri-cfg__block' + (block.type === 'reply' ? ' is-reply' : '') },
+      return h('div', { className: 'ri-cfg__block' },
         h('div', { className: 'ri-cfg__blockHead' },
           h('span', { className: 'ri-cfg__blockNo' }, String(index + 1)),
           h('select', {
@@ -471,6 +568,21 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const resetBlocks = async () => {
+        setError('')
+        if (armed !== null) {
+          try {
+            await api('/state', { method: 'POST', body: JSON.stringify({ clear: true }) })
+          } catch {
+            // Reset must not fail when nothing was armed.
+          }
+        }
+        const next = [{ type: 'reply', text: '', delayMs: 0 }]
+        setBlocks(next)
+        await saveConfig({ mode: 'free', sequence: next })
+        await refresh()
+      }
+
       if (config === null) return h('div', { className: 'ri-cfg' }, t().loading)
 
       const copy = t()
@@ -481,18 +593,6 @@ window.__ModuleLoader__.load({
         if (blocks[i].type === 'reply' && blocks[i + 1].type === 'reply') { consecutiveReply = i; break }
       }
       const totalChars = blocks.reduce((sum, block) => sum + [...block.text].length, 0)
-
-      // One live hint at a time, so the editor teaches its own rules.
-      let guide = null
-      if (blocks.length > 0) {
-        if (replyIndexes.length === 0) {
-          guide = h('p', { className: 'ri-cfg__hint' }, copy.guide.noReply)
-        } else if (!lastIsReply) {
-          guide = h('p', { className: 'ri-cfg__hint is-warn' }, copy.guide.lastNotReply)
-        } else if (consecutiveReply !== -1) {
-          guide = h('p', { className: 'ri-cfg__hint is-warn' }, copy.guide.consecutive(consecutiveReply + 1, consecutiveReply + 2))
-        }
-      }
 
       const modeOptions = ['disabled', 'simple', 'free'].map((id) => ({ id, ...copy.modes[id] }))
 
@@ -533,23 +633,25 @@ window.__ModuleLoader__.load({
                     })),
                   )
                 : h('p', { className: 'ri-cfg__hint' }, copy.emptySteps),
-              guide,
               h('button', {
                 type: 'button',
                 className: 'ri-cfg__btn is-ghost',
                 onClick: addBlock,
                 disabled: blocks.length >= 20,
               }, copy.addStep),
-              h('p', { className: 'ri-cfg__hint' }, copy.playHint),
               h('div', { className: 'ri-cfg__actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'ri-cfg__btn is-primary',
-                  onClick: arm,
-                  disabled: busy || replyIndexes.length === 0 || !lastIsReply || consecutiveReply !== -1,
-                }, busy ? copy.busy : copy.presetNext),
-                armed !== null ? h('button', { type: 'button', className: 'ri-cfg__btn', onClick: clearArm }, copy.cancelPreset) : null,
+                armed !== null
+                  ? h('button', { type: 'button', className: 'ri-cfg__btn', onClick: clearArm, disabled: busy }, copy.cancelPreset)
+                  : h('button', {
+                      type: 'button',
+                      className: 'ri-cfg__btn is-primary',
+                      onClick: arm,
+                      disabled: busy || replyIndexes.length === 0 || !lastIsReply || consecutiveReply !== -1,
+                    }, busy ? copy.busy : copy.presetNext),
                 armed !== null ? h('span', { className: 'ri-cfg__msg' }, copy.armedMsg) : null,
+                error !== '' ? h('span', { className: 'ri-cfg__err-inline' }, error) : null,
+                h('span', { style: { flex: 1 } }),
+                h('button', { type: 'button', className: 'ri-cfg__btn is-ghost is-reset', onClick: resetBlocks, disabled: busy }, copy.reset),
               ),
               h('div', { className: 'ri-cfg__actions' },
                 h('label', { className: 'ri-cfg__toggle' },
@@ -565,7 +667,17 @@ window.__ModuleLoader__.load({
             )
           : null,
 
-        error !== '' ? h('div', { className: 'ri-cfg__msg is-err' }, error) : null,
+        config.mode === 'free'
+          ? h('details', { className: 'ri-cfg__manual' },
+              h('summary', null, copy.manualTitle),
+              h('div', { className: 'ri-cfg__manualBody' },
+                copy.manual.map((section, index) => h('div', { key: index, className: 'ri-cfg__manualSection' },
+                  h('div', { className: 'ri-cfg__manualHead' }, section.title),
+                  section.lines.map((line, lineIndex) => h('p', { key: lineIndex, className: 'ri-cfg__manualP' }, line)),
+                )),
+              ),
+            )
+          : null,
       )
     }
 
